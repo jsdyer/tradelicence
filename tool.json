@@ -1,16 +1,39 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "tradelicence",
+  "title": "TradeLicence",
+  "description": "Search Québec RBQ active construction licences by business, licence number, municipality and work category.",
+  "category": "explorers",
+  "tags": [
+    "contractors",
+    "construction",
+    "Québec",
+    "RBQ",
+    "licence lookup"
+  ],
+  "icon": "landmark",
+  "url": "/tradelicence/",
+  "source": "https://github.com/jsdyer/tradelicence",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Official active licences downloads with source dates, coverage notes and regulator links.",
+    "cadence": "Daily",
+    "probes": [
+      {
+        "label": "Data retrieved",
+        "url": "https://coolcode.ca/tradelicence/data/status.json",
+        "path": [
+          "checked_at"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "records"
+          ],
+          "unit": "active licences"
+        }
+      }
+    ]
   }
 }
