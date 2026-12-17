@@ -27,7 +27,13 @@ function controls(){return {query:$('#query').value,community:$('#community').va
 function filtered(){return filterRows(state.rows,controls())}
 async function render(){
  const id=++state.request,rows=filtered();$('#result-count').textContent=rows.length.toLocaleString()+' matching '+config.noun;$('#shortlist').textContent='Shortlist ('+state.saved.size+')';$('#shortlist').setAttribute('aria-pressed',String(state.onlySaved));$('#more').hidden=rows.length<=state.shown;$('#compare').disabled=state.saved.size===0;if(!$('#comparison').hidden)$('#comparison').hidden=true;
- const params=new URLSearchParams();for(const [k,v] of Object.entries(controls()))if(v&&k!=='saved')params.set(k,v);if(state.onlySaved)params.set('shortlist','1');history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);
+ // Explicit empty defaults distinguish a cleared search from a first visit.
+ const params=new URLSearchParams();
+ for(const [k,v] of Object.entries(controls())){
+  if(k!=='saved' && (v || k==='query' || k==='province'))params.set(k,v);
+ }
+ if(state.onlySaved)params.set('shortlist','1');
+ history.replaceState(null,'',location.pathname+'?'+params+location.hash);
  $('#results').setAttribute('aria-busy','true');
  try {const records=await Promise.all(rows.slice(0,state.shown).map(detail));if(id!==state.request)return;$('#results').replaceChildren(...records.map(card));if(!rows.length)$('#results').append(node('p',config.id==='tradelicence'?'No match in this active-licence snapshot. Try the licence number without spaces, a different legal name, or the official registry. A missing result does not establish licence status.':'No matches in this capture. Try another community or clear the filters.'));}
  catch(e){if(id===state.request)$('#results').replaceChildren(node('p',e.message+' Reload to retry.','warning'))}finally{if(id===state.request)$('#results').setAttribute('aria-busy','false')}
@@ -36,9 +42,18 @@ function reset(){state.onlySaved=false;$('#query').value='';$('#community').valu
 async function download(rows){$('#message').textContent='Preparing '+rows.length+' records…';try{const full=[];for(let i=0;i<rows.length;i+=50)full.push(...await Promise.all(rows.slice(i,i+50).map(detail)));const url=URL.createObjectURL(new Blob([exportCsv(full,state.sources)],{type:'text/csv;charset=utf-8'}));const a=node('a');a.href=url;a.download=config.id+'-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('#message').textContent='CSV includes source editions, retrieval dates and source links.'}catch(e){$('#message').textContent=e.message}}
 async function start(){
  try{
+  // Seed the input before the first await. From here on it belongs to the
+  // visitor, including an intentional clear while the index is loading.
+  const params=new URLSearchParams(location.search);
+  const hasFilters=['province','kind','tag','community'].some(k=>params.has(k));
+  const input=$('#query');
+  if(!input.value) input.value=params.get('query')??(hasFilters?'':config.default_query);
   const data=await getJSON('data/search.json');state.rows=data.records;state.sources=data.sources;state.saved=new Set([...state.saved].filter(id=>state.rows.some(r=>r.id===id))); 
   options('#community',values('community'),'All communities');options('#province',values('province'),config.id==='tradelicence'?'All covered jurisdictions':'All covered provinces');options('#kind',values('kind'),'All types');options('#tag',values('programs'),'All work subcategories');
-  const params=new URLSearchParams(location.search);$('#community').value=params.get('community')||'';$('#query').value=params.get('query')??(params.has('community')?'':config.default_query);$('#province').value=params.get('province')??config.default_province;$('#kind').value=params.get('kind')||'';$('#tag').value=params.get('tag')||'';
+  $('#community').value=params.get('community')||'';
+  $('#province').value=params.get('province')??config.default_province;
+  $('#kind').value=params.get('kind')||'';
+  $('#tag').value=params.get('tag')||'';
   for(const selector of ['#query','#province','#kind','#tag','#community'])$(selector).addEventListener(selector==='#query'?'input':'change',()=>{state.shown=config.page_size;render()});
   for(const [label,query,province] of config.presets){const b=node('button',label);b.type='button';b.onclick=()=>{state.onlySaved=false;$('#query').value=query;$('#community').value='';$('#province').value=province;$('#kind').value='';$('#tag').value='';state.shown=config.page_size;render()};$('#presets').append(b)}
   $('#reset').onclick=reset;$('#more').onclick=()=>{state.shown+=config.page_size;render()};$('#shortlist').onclick=()=>{state.onlySaved=!state.onlySaved;if(state.onlySaved){$('#query').value='';$('#community').value='';$('#province').value='';$('#kind').value='';$('#tag').value=''}render()};

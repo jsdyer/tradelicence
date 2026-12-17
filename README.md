@@ -10,7 +10,7 @@ Start with Montréal, search a business, postal code or licence number, and add 
 
 ## Use the tool
 
-Search freely within the imported records by name, community, postal code or record number. Filter licence types and published work subcategory codes; accents are optional and licence-number punctuation is ignored. Examples are editable.
+Search freely within the imported records by name, community, postal code or record number. Filter licence types and published work subcategory codes; accents are optional and licence-number punctuation is ignored. Examples are editable. You can type or clear a search while the licence directory loads. The first results use your latest input. Shared links preserve an empty search and the selected filters, so reopening a cleared search will not reapply the Montréal example.
 
 The build indexes complete Canadian postal codes at the end of the published business address. Typing H4R 2K9, H4R2K9 or H4R-2K9 searches the same records. The coverage summary shows how many licence records have a searchable postal code. The address is the published address of the licence holder. It does not identify job sites or confirm a service area. Filter links contain your search words. Compare up to six entries, export the complete filtered selection, print, or copy a search URL. Shortlist identifiers remain in namespaced browser storage; the URL contains filters but not the shortlist. Source links open official websites. There are no accounts, paid rankings or ads.
 

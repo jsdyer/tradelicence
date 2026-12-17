@@ -2,11 +2,50 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs,urlsplit
 import tempfile,shutil,threading,json,os
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
+def check_slow_search(browser,url,errors):
+ page=browser.new_page(viewport={'width':360,'height':820})
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ # Hold the index only. No sleeps or network timing assumptions.
+ page.add_init_script("""
+ const originalFetch=window.fetch.bind(window);
+ window.fetch=async (resource, ...rest)=>{
+   if(new URL(resource,location.href).pathname.endsWith('/data/search.json')){
+     await new Promise(resolve=>{window.releaseSearch=resolve;});
+   }
+   return originalFetch(resource,...rest);
+ };
+ """)
+ data=json.loads((ROOT/'dist/data/search.json').read_text())['records']
+ item=next(r for r in data if r['id'].startswith('qc-trade-') and r['kind']=='Entrepreneur')
+ licence=item['id'].removeprefix('qc-trade-')
+ for query in (licence,''):
+  page.goto(url+'?query=old&province=QC&kind=Entrepreneur#results',wait_until='domcontentloaded')
+  page.wait_for_function('typeof window.releaseSearch==="function"')
+  page.locator('#query').fill('typing')
+  page.locator('#query').fill(query)
+  page.evaluate('window.releaseSearch()')
+  page.wait_for_selector('#loading',state='hidden',timeout=60000)
+  page.wait_for_selector('#results[aria-busy="false"]')
+  assert page.locator('#query').input_value()==query
+  assert page.locator('#results .record').count()>0
+  if query: assert licence in page.locator('#results .record').first.inner_text()
+  params=parse_qs(urlsplit(page.url).query,keep_blank_values=True)
+  assert params=={'query':[query],'province':['QC'],'kind':['Entrepreneur']},params
+  assert urlsplit(page.url).fragment=='results'
+  page.reload(wait_until='domcontentloaded')
+  page.wait_for_function('typeof window.releaseSearch==="function"')
+  assert page.locator('#query').input_value()==query
+  page.evaluate('window.releaseSearch()')
+  page.wait_for_selector('#results[aria-busy="false"]',timeout=60000)
+  assert page.locator('#query').input_value()==query
+ page.close()
+
 def main():
  cfg=json.loads((ROOT/'config.json').read_text());name=json.loads((ROOT/'tool.json').read_text())['id'];shots=ROOT/'browser-checks';shots.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory() as tmp:
@@ -29,7 +68,7 @@ def main():
     with page.expect_download():page.locator('#export').click()
     page.locator('#query').fill('<img src=x onerror=alert(1)>');assert page.locator('#results img').count()==0
     page.locator('#presets button').first.click();page.wait_for_selector('#results[aria-busy="false"]');page.screenshot(path=str(shots/'desktop.png'),full_page=True)
-    page.set_viewport_size({'width':390,'height':844});page.locator('#comparison').evaluate('(e)=>e.hidden=true');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True);assert not errors,errors;browser.close()
+    page.set_viewport_size({'width':390,'height':844});page.locator('#comparison').evaluate('(e)=>e.hidden=true');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True);check_slow_search(browser,f'http://127.0.0.1:{server.server_port}/{name}/',errors);assert not errors,errors;browser.close()
    print('Passed browser search, shortlist, comparison, CSV, safe rendering and mobile checks')
   finally:server.shutdown()
 if __name__=='__main__':main()
