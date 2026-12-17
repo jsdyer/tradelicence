@@ -16,6 +16,14 @@ def main():
     kwargs={'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}
     browser=p.chromium.launch(**kwargs);page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{server.server_port}/{name}/');page.wait_for_selector('#loading',state='hidden',timeout=60000);page.wait_for_selector('#results[aria-busy="false"]');assert page.locator('#results .record').count()>0
     page.get_by_role('button',name='Add to shortlist').first.click();page.get_by_role('button',name='Compare shortlist').click();assert page.locator('#comparison table').count()==1
+    postal=next(r['postal'] for r in json.loads((ROOT/'dist/data/search.json').read_text())['records'] if r['postal'])
+    page.locator('#reset').click()
+    for value in (postal, postal[:3]+' '+postal[3:].lower(),postal[:3]+'-'+postal[3:]):
+     page.locator('#query').fill(value)
+     page.wait_for_selector('#results[aria-busy="false"]')
+     assert page.locator('#results .record').count()>0
+     if value==postal: count=page.locator('#result-count').inner_text()
+     else: assert page.locator('#result-count').inner_text()==count
     page.locator('#query').fill('no-match-zzzzzzzzz');page.wait_for_selector('#results[aria-busy="false"]');assert '0 matching' in page.locator('#result-count').inner_text()
     page.locator('#presets button').first.click();page.wait_for_selector('#results[aria-busy="false"]');assert page.locator('#results .record').count()>0
     with page.expect_download():page.locator('#export').click()

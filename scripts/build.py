@@ -21,17 +21,32 @@ def write_csv(path,rows,sources):
   s=sources[r['source_id']];vals=[r['name'],r['province'],r['community'],r['kind'],r['address'],r['operator'],r['id'],s['page'],s['edition'],s['retrieved_at'],json.dumps(r['details'],ensure_ascii=False)]
   w.writerow(["'"+v if re.match(r'^\s*[=+@-]',v) else v for v in vals])
  path.write_text('\ufeff'+out.getvalue())
+# RBQ supplies one address field. Derive only a complete Canadian postal
+# code at its end. Keep absent/foreign/malformed addresses unassigned.
+POSTAL_SUFFIX=re.compile(r'\b([ABCEGHJKLMNPRSTVXY][0-9][ABCEGHJKLMNPRSTVWXYZ])[ -]*([0-9][ABCEGHJKLMNPRSTVWXYZ][0-9])[-., ]*$',re.I|re.ASCII)
+def postal_from_address(address):
+ match=POSTAL_SUFFIX.search(address or '')
+ return ''.join(match.groups()).upper() if match else ''
+
 def build(root=ROOT):
  tool=base_build.metadata(root);config=json.loads((root/'config.json').read_text());capture=json.loads((root/'web/data/latest.json').read_text());records=sorted(capture['records'],key=lambda r:(r['name'].casefold(),r['id']));sources=capture['sources'];source_map={s['id']:s for s in sources}
  if not records or len({r['id'] for r in records})!=len(records):raise ValueError('Missing or duplicate snapshot records')
  base_build.build(root);out=root/'dist';chunks=out/'data/chunks';chunks.mkdir();index=[]
  for i in range(0,len(records),config['chunk_size']):
   group=records[i:i+config['chunk_size']];payload=js(group);name=hashlib.sha256(payload.encode()).hexdigest()[:20];(chunks/(name+'.json')).write_text(payload)
-  for r in group:index.append({k:r[k] for k in ['id','name','province','community','kind','programs','postal','aliases','operator']}|{'chunk':name})
+  for r in group:
+   item={k:r[k] for k in ['id','name','province','community','kind','programs','postal','aliases','operator']}
+   if tool['id']=='tradelicence' and not item['postal']:
+    item['postal']=postal_from_address(r['address'])
+   index.append(item|{'chunk':name})
  (out/'data/search.json').write_text(js({'sources':sources,'records':index}));(out/'data/config.json').write_text(js(config))
  # Exports and static results use the same capture as the browser search.
  write_csv(out/'data/records.csv',records,source_map)
  provinces=Counter(r['province'] for r in records);summary='<div class="summary"><div class="stat"><strong>'+f'{len(records):,}'+'</strong>'+h(config['noun'])+'</div>'+''.join('<div class="stat"><strong>'+f'{v:,}'+'</strong>'+h(k)+'</div>' for k,v in sorted(provinces.items()))+'</div><p>All sources successfully retrieved by '+h(capture['checked_at'][:10])+'. Source editions are shown separately below.</p>'
+ if tool['id']=='tradelicence':
+  count=sum(bool(r['postal']) for r in index)
+  if not count: raise ValueError('No postal codes found in licence addresses')
+  summary+=f'<p>Postal searches cover {count:,} of {len(records):,} records. Addresses with no recognizable Canadian postal code stay searchable by business or licence number.</p>'
  related='<nav aria-label="Related tools">'+''.join('<a href="'+h(x['url'])+'">'+h(x['title'])+'</a>' for x in config['related'])+'<a href="https://coolcode.ca/field-notes/schools-care-homes-and-trade-licences/">How to read these directories</a></nav>'
  links=''.join('<li><a href="'+h(x['url'])+'">'+h(x['title'])+'</a></li>' for x in config['official_links'])
  main=(out/'index.html').read_text();main=main.replace('<!-- summary -->',summary).replace('<!-- caution -->',h(config['caution'])).replace('<!-- sources -->',sources_html(sources)).replace('<!-- official-links -->',links).replace('<!-- related -->',related).replace('<!-- questions -->',''.join('<li>'+h(q)+'</li>' for q in config['questions'])).replace('<!-- app-config -->','<script id="app-config" type="application/json">'+js(config|{'id':tool['id']})+'</script>')

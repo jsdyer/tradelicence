@@ -3,7 +3,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'scripts'))
 from refresh import parse,validate,base
-from build import build,slug
+from build import build,slug,postal_from_address
 
 class DirectoryTests(unittest.TestCase):
  def test_captured_data_has_unique_ids_and_valid_provenance(self):
@@ -21,8 +21,17 @@ class DirectoryTests(unittest.TestCase):
    self.assertTrue(all('Annual payment date (not expiry)' in r['details'] for r in c['records']));self.assertFalse(any('expiry' in k.lower() and 'not expiry' not in k.lower() for r in c['records'] for k in r['details']))
   if name=='schoolcompass':
    r=next(r for r in c['records'] if r['province']=='BC');self.assertEqual(r['details']['Exact grades'],'Not supplied in this source');self.assertTrue(any(r['province']=='ON' and r['details']['Grades'] for r in c['records']))
+ def test_postal_extraction_requires_an_unambiguous_address_suffix(self):
+  for address in ('QC CANADA h4r 2k9','Montréal H4R2K9','QC H4R-2K9--'):
+   self.assertEqual(postal_from_address(address),'H4R2K9')
+  for bad in (None,'','MAINE 04001','X4D 0I0','H4R 2K9 Unit B','XXH4R2K9','H4R'):
+   self.assertEqual(postal_from_address(bad),'')
  def test_real_build_sitemap_has_working_canonicals_and_no_query_pages(self):
   build(ROOT);out=ROOT/'dist';tool=json.loads((ROOT/'tool.json').read_text());index=json.loads((out/'data/search.json').read_text());self.assertEqual(len(index['records']),len(json.loads((ROOT/'web/data/latest.json').read_text())['records']))
+  captured=json.loads((ROOT/'web/data/latest.json').read_text())['records']
+  by_id={r['id']:r['postal'] or postal_from_address(r['address']) for r in captured}
+  self.assertEqual({r['id']:r['postal'] for r in index['records']},by_id)
+  self.assertTrue(any(by_id.values()))
   ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
   for loc in ET.parse(out/'sitemap.xml').findall('.//s:loc',ns):
    url=loc.text;self.assertNotIn('?',url);p=out/url.split(tool['url'],1)[1]/'index.html';self.assertTrue(p.is_file());self.assertIn('rel="canonical" href="'+url+'"',p.read_text())

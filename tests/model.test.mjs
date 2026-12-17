@@ -7,3 +7,8 @@ test('CSV prevents spreadsheet formulas and preserves quotes and source dates',(
 test('untrusted URLs never become script or credential links',()=>{assert.equal(safeLink('javascript:alert(1)'),'');assert.equal(safeLink('https://person:password@example.org'),'');assert.equal(safeLink('https://example.org'),'https://example.org/')});
 
 test('exact community links exclude similarly named places',()=>{const extra={...rows[1],id:'bc-2',community:'Fort Langley'};assert.equal(filterRows([...rows,extra],{province:'BC',community:'Langley'}).length,1);assert.equal(filterRows([...rows,extra],{query:'Langley'}).length,2)});
+test('postal codes are a single field constraint across compact, spaced and mixed searches',()=>{
+ const records=[{...rows[0],postal:'H4R2K9'},{...rows[0],postal:'',name:'H4R company 2K9'}];
+ for(const query of ['H4R 2K9','h4r-2k9','H4R2K9','montreal h4r 2k9']) assert.deepEqual(filterRows(records,{query}),[records[0]]);
+ assert.deepEqual(filterRows(records,{query:'H4R 2K8'}),[]);
+});

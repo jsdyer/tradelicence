@@ -5,12 +5,14 @@ Search Québec RBQ active construction licences by business, licence number, mun
 Live: https://coolcode.ca/tradelicence/
 
 <!-- coolcode:guide -->
-Start with Montréal, search a business or licence number, and add up to six records to a comparison shortlist. Exported CSVs retain source links, editions and retrieval times. Québec active RBQ licences only. A missing match is not evidence of an unlicensed business. This snapshot does not cover inactive licences or all occupations. Confirm the exact legal name, licence number, restrictions and permitted work in the regulator’s current record before hiring. Owner-builder licences are distinct from contractor licences.
+Start with Montréal, search a business, postal code or licence number, and add up to six records to a comparison shortlist. Exported CSVs retain source links, editions and retrieval times. Québec active RBQ licences only. A missing match is not evidence of an unlicensed business. This snapshot does not cover inactive licences or all occupations. Confirm the exact legal name, licence number, restrictions and permitted work in the regulator’s current record before hiring. Owner-builder licences are distinct from contractor licences.
 <!-- /coolcode:guide -->
 
 ## Use the tool
 
-Search freely within the imported records by name, community, postal code or record number. Filter licence types and published work subcategory codes; accents are optional and licence-number punctuation is ignored. Examples are editable. Compare up to six entries, export the complete filtered selection, print, or copy a search URL. Shortlist identifiers remain in namespaced browser storage; the URL contains filters but not the shortlist. Source links open official websites. There are no accounts, paid rankings or ads.
+Search freely within the imported records by name, community, postal code or record number. Filter licence types and published work subcategory codes; accents are optional and licence-number punctuation is ignored. Examples are editable.
+
+The build indexes complete Canadian postal codes at the end of the published business address. Typing H4R 2K9, H4R2K9 or H4R-2K9 searches the same records. The coverage summary shows how many licence records have a searchable postal code. The address is the published address of the licence holder. It does not identify job sites or confirm a service area. Filter links contain your search words. Compare up to six entries, export the complete filtered selection, print, or copy a search URL. Shortlist identifiers remain in namespaced browser storage; the URL contains filters but not the shortlist. Source links open official websites. There are no accounts, paid rankings or ads.
 
 ## Sources and meanings
 

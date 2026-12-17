@@ -1,8 +1,10 @@
 export const fold = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 export function filterRows(rows, {query='',community='',province='',kind='',tag='',saved=null}={}) {
-  const terms=fold(query).trim().split(/\s+/).filter(Boolean);
+  const postal=/\b([a-z]\d[a-z])[ -]*(\d[a-z]\d)\b/i.exec(query);
+  const code=postal && (postal[1]+postal[2]).toUpperCase();
+  const terms=fold(postal ? query.replace(postal[0], ' ') : query).trim().split(/\s+/).filter(Boolean);
   const numeric=/^[\d\s-]+$/.test(query) ? query.replace(/\D/g,'') : '';
-  return rows.filter(r=>(!community||fold(r.community)===fold(community))&&(!province||r.province===province)&&(!kind||r.kind===kind)&&(!tag||(r.programs||[]).includes(tag))&&(!saved||saved.has(r.id))&&(!terms.length||(numeric ? r.id.replace(/\D/g,'').includes(numeric) : terms.every(t=>fold([r.name,r.community,r.postal,r.id,r.aliases,r.operator,...(r.programs||[])].join(' ')).includes(t)))));
+  return rows.filter(r=>(!code||String(r.postal||'').replace(/[ -]/g,'').toUpperCase()===code)&&(!community||fold(r.community)===fold(community))&&(!province||r.province===province)&&(!kind||r.kind===kind)&&(!tag||(r.programs||[]).includes(tag))&&(!saved||saved.has(r.id))&&(!terms.length||(numeric ? r.id.replace(/\D/g,'').includes(numeric) : terms.every(t=>fold([r.name,r.community,r.postal,r.id,r.aliases,r.operator,...(r.programs||[])].join(' ')).includes(t)))));
 }
 export function csvCell(value) {
   let s=String(value??'');if (/^[\s]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;
