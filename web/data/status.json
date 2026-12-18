@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-18T12:39:15+00:00",
+  "checked_at": "2026-12-18T16:24:51+00:00",
   "records": 54744,
   "sources": [
     {
       "id": "qc-trade",
       "records": 54744,
-      "retrieved_at": "2026-12-18T12:39:15+00:00",
+      "retrieved_at": "2026-12-18T16:24:51+00:00",
       "resource_modified": "2026-12-18T08:05:10.420385",
       "edition": "Daily active-licence extract"
     }
