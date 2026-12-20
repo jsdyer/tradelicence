@@ -46,6 +46,45 @@ def check_slow_search(browser,url,errors):
   assert page.locator('#query').input_value()==query
  page.close()
 
+def check_work_filter(browser,url,errors):
+ page=browser.new_page(viewport={'width':390,'height':844})
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ def ready():
+  page.wait_for_selector('#results[aria-busy="false"]',timeout=60000)
+ def count():
+  return ''.join(c for c in page.inner_text('#result-count') if c.isdigit())
+ total=None
+ for term,expected in [('Montr%C3%A9al','Montréal'),('Montr%c3%a9al','Montréal'),('Montréal','Montréal'),('Montreal','Montreal')]:
+  page.goto(url+'?query='+term+'&province=QC')
+  ready()
+  assert page.input_value('#query')==expected and page.input_value('#province')=='QC'
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  if total is None: total=count()
+  assert count()==total and int(total)>0
+ button=page.locator('#codes button[value="16"]')
+ expected=''.join(c for c in button.locator('strong').inner_text() if c.isdigit())
+ button.click()
+ ready()
+ assert count()==expected and page.input_value('#tag')=='16'
+ assert parse_qs(urlsplit(page.url).query)['tag']==['16']
+ page.reload()
+ ready()
+ assert button.get_attribute('aria-pressed')=='true' and count()==expected
+ page.locator('#view').click()
+ assert page.locator('#result-count:focus').count()==1
+ page.locator('#revise').click()
+ assert page.locator('#query:focus').count()==1
+ page.keyboard.press('Enter')
+ assert page.locator('#result-count:focus').count()==1
+ button.click()
+ ready()
+ assert count()==total and page.input_value('#tag')==''
+ assert page.input_value('#query')=='Montreal'
+ page.select_option('#tag','16')
+ ready()
+ assert button.get_attribute('aria-pressed')=='true' and count()==expected
+ page.close()
+
 def main():
  cfg=json.loads((ROOT/'config.json').read_text());name=json.loads((ROOT/'tool.json').read_text())['id'];shots=ROOT/'browser-checks';shots.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory() as tmp:
@@ -68,7 +107,9 @@ def main():
     with page.expect_download():page.locator('#export').click()
     page.locator('#query').fill('<img src=x onerror=alert(1)>');assert page.locator('#results img').count()==0
     page.locator('#presets button').first.click();page.wait_for_selector('#results[aria-busy="false"]');page.screenshot(path=str(shots/'desktop.png'),full_page=True)
-    page.set_viewport_size({'width':390,'height':844});page.locator('#comparison').evaluate('(e)=>e.hidden=true');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True);check_slow_search(browser,f'http://127.0.0.1:{server.server_port}/{name}/',errors);assert not errors,errors;browser.close()
+    page.set_viewport_size({'width':390,'height':844});page.locator('#comparison').evaluate('(e)=>e.hidden=true');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True);check_slow_search(browser,f'http://127.0.0.1:{server.server_port}/{name}/',errors)
+    check_work_filter(browser,f'http://127.0.0.1:{server.server_port}/{name}/',errors)
+    assert not errors,errors;browser.close()
    print('Passed browser search, shortlist, comparison, CSV, safe rendering and mobile checks')
   finally:server.shutdown()
 if __name__=='__main__':main()

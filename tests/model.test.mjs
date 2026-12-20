@@ -12,3 +12,11 @@ test('postal codes are a single field constraint across compact, spaced and mixe
  for(const query of ['H4R 2K9','h4r-2k9','H4R2K9','montreal h4r 2k9']) assert.deepEqual(filterRows(records,{query}),[records[0]]);
  assert.deepEqual(filterRows(records,{query:'H4R 2K8'}),[]);
 });
+
+import {workCounts} from '../web/model.mjs';
+test('work totals count distinct licence rows per code for the current community',()=>{
+ const licences=[...rows,{...rows[0],id:'qc-trade-0000-0000-00',programs:['16','16','8','99.8']},{...rows[0],id:'blank',programs:[]}];
+ const counts=workCounts(filterRows(licences,{query:'montreal'}));
+ assert.deepEqual(Object.fromEntries(counts),{'16':2,'8':1,'99.8':1});
+ assert.equal(workCounts([]).size,0);
+});

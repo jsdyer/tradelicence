@@ -4,6 +4,8 @@ Search Québec RBQ active construction licences by business, licence number, mun
 
 Live: https://coolcode.ca/tradelicence/
 
+Use **Common work codes** to switch RBQ subcategories or select the same code again to clear it. Each count applies the search, community, jurisdiction, licence type and shortlist filters before the work code filter. A licence can contribute to several counts. Press Enter in search to move to the records, then **Change filters** to return.
+
 <!-- coolcode:guide -->
 Start with Montréal, search a business, postal code or licence number, and add up to six records to a comparison shortlist. Exported CSVs retain source links, editions and retrieval times. Québec active RBQ licences only. A missing match is not evidence of an unlicensed business. This snapshot does not cover inactive licences or all occupations. Confirm the exact legal name, licence number, restrictions and permitted work in the regulator’s current record before hiring. Owner-builder licences are distinct from contractor licences.
 <!-- /coolcode:guide -->

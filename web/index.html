@@ -1,1 +1,57 @@
-<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Québec contractor licence lookup · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="theme-color" content="#2756a3"><link rel="stylesheet" href="{{ASSET_PREFIX}}style.css"><link rel="icon" href="{{ASSET_PREFIX}}favicon.svg">{{VISIT_COUNTER}}</head><body data-tool-id="{{TOOL_ID}}"><a class="skip" href="#search">Skip to search</a><header><a class="brand" href="https://coolcode.ca/">CoolCode / {{TITLE}}</a><nav><a href="#sources">Sources &amp; dates</a><a href="communities/">Community guides</a><a href="{{SOURCE_URL}}">Code</a></nav></header><main><p class="eyebrow">Trace a licence back to its regulator</p><h1>Check the licence behind the name.</h1><p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}<section class="search-panel" id="search" aria-labelledby="search-heading"><h2 id="search-heading">Search the directory</h2><p>Try a community or name, then narrow the results. Try a postal code with or without a space. Searches run here. Shared links include your search terms.</p><div class="filters"><label>Business, municipality, postal code or licence number<input id="query" type="search" placeholder="Montréal" autocomplete="off"></label><label>Licence jurisdiction<select id="province"><option>Loading coverage…</option></select></label><label>Licence type<select id="kind"><option>All types</option></select></label><label>Published work subcategory<select id="tag"><option>All work subcategories</option></select></label><label>Exact community<select id="community"><option>All communities</option></select></label></div><p>Try an example:</p><div id="presets"></div><div class="actions"><button id="reset">Clear filters</button><button id="shortlist" aria-pressed="false">Shortlist (0)</button><button id="compare" disabled>Compare shortlist</button><button id="export">Export results CSV</button><button id="share">Copy search link</button><button id="print">Print</button></div><p id="message" role="status"></p><p id="loading" role="status">Loading searchable directory…</p></section><!-- summary --><p class="notice"><!-- caution --></p><section><h2 id="result-count" aria-live="polite">Example records</h2><div id="results" class="results"><!-- initial-results --></div><div class="actions"><button id="more" hidden>Show more results</button></div></section><section id="comparison" hidden></section><section><h2>Questions to take to the source</h2><ul><!-- questions --></ul><h3>Official directories</h3><ul><!-- official-links --></ul><p>External links open the named publisher. They receive the usual web request when followed; map links contain only the source’s published coordinates.</p></section><section><h2>Browse published community results</h2><!-- guide-links --></section><section id="sources"><h2>Sources, coverage and dates</h2><p>These are saved source downloads, not live availability checks. Retrieval dates describe when files were fetched; editions describe the publisher’s data. Unknown fields remain unknown.</p><!-- sources --><p><a href="data/records.csv" download>Download the complete normalized CSV</a> · <a href="data/latest.json" download>Download records and provenance JSON</a></p></section><section><h2>Privacy and interpretation</h2><p>Searches run locally against public snapshots. Shortlist IDs are saved on this device only when you add a record; remove them with the same button. Sharing a search link includes the search terms. CoolCode counts aggregate tool opens, excluding your search terms. Directory presence is not a recommendation, quality rating or guarantee.</p><!-- related --></section></main><footer>{{ISSUE_LINK}} · <a href="https://coolcode.ca/">All CoolCode tools</a></footer><!-- app-config --><script type="module" src="{{ASSET_PREFIX}}app.mjs"></script></body></html>
+<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Québec contractor licence lookup · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="theme-color" content="#18343e"><link rel="stylesheet" href="{{ASSET_PREFIX}}style.css"><link rel="stylesheet" href="{{ASSET_PREFIX}}workshop.css"><link rel="icon" href="{{ASSET_PREFIX}}favicon.svg">{{VISIT_COUNTER}}</head><body data-tool-id="{{TOOL_ID}}">
+<a class="skip" href="#search">Skip to search</a>
+<header>
+  <a class="brand" href="https://coolcode.ca/">← CoolCode.ca</a>
+  <nav><a href="#sources">Sources &amp; dates</a><a href="communities/">Community guides</a><a href="{{SOURCE_URL}}">Code</a></nav>
+</header>
+<main>
+<div class="workshop">
+  <div class="title-block">
+    <p class="eyebrow">Québec construction directory</p>
+    <h1>{{TITLE}}</h1>
+    <p class="intro">{{DESCRIPTION}}</p>
+  </div>
+</div>
+<section class="search-panel" id="search" aria-labelledby="search-heading">
+  <h2 id="search-heading">Search the directory</h2>
+  <div class="lookup">
+    <label for="query">Business, municipality, postal code or licence number</label>
+    <input id="query" type="search" placeholder="Montréal" autocomplete="off" enterkeyhint="search">
+    <button type="button" id="view" aria-controls="results" disabled>View results ↓</button>
+  </div>
+  <p class="help">Accents and postal code spaces are optional. Searches run here. Shared links include your search terms.</p>
+  <div id="presets"></div>
+  <div class="filters">
+    <label>Licence jurisdiction<select id="province"><option>Loading coverage…</option></select></label>
+    <label>Licence type<select id="kind"><option>All types</option></select></label>
+    <label>Published work subcategory<select id="tag"><option>All work subcategories</option></select></label>
+    <label>Exact community<select id="community"><option>All communities</option></select></label>
+  </div>
+  <section id="work" hidden aria-labelledby="work-heading">
+    <h3 id="work-heading">Common work codes</h3>
+    <p class="help">Choose a code to filter, or select it again to clear. Counts use your other filters. A licence may include several codes.</p>
+    <div id="codes"></div>
+  </section>
+  <div class="actions">
+    <button id="reset">Clear filters</button>
+    <button id="shortlist" aria-pressed="false">Shortlist (0)</button>
+    <button id="compare" disabled>Compare shortlist</button>
+    <button id="export">Export results CSV</button>
+    <button id="share">Copy search link</button>
+    <button id="print">Print</button>
+  </div>
+  <p id="message" role="status"></p>
+  <p id="loading" role="status">Loading searchable directory…</p>
+</section>
+{{COMMITMENTS}}
+<p class="notice"><!-- caution --></p>
+<section class="matches">
+  <div class="result-head">
+    <h2 id="result-count" aria-live="polite" tabindex="-1">Example records</h2>
+    <button id="revise" type="button" hidden>Change filters ↑</button>
+  </div>
+  <div id="results" class="results"><!-- initial-results --></div>
+  <div class="actions"><button id="more" hidden>Show more results</button></div>
+</section>
+<section id="comparison" hidden></section>
+<section><h2>Questions to take to the source</h2><ul><!-- questions --></ul><h3>Official directories</h3><ul><!-- official-links --></ul><p>External links open the named publisher. They receive the usual web request when followed. Map links contain only the source’s published coordinates.</p></section><section><h2>Browse published community results</h2><!-- guide-links --></section><section id="sources"><h2>Sources, coverage and dates</h2><p>These are saved source downloads, not live availability checks. Retrieval dates describe when files were fetched. Editions describe the publisher’s data. Unknown fields remain unknown.</p><!-- summary --><!-- sources --><p><a href="data/records.csv" download>Download the complete normalized CSV</a> · <a href="data/latest.json" download>Download records and provenance JSON</a></p></section><section><h2>Privacy and interpretation</h2><p>Searches run locally against public snapshots. Shortlist IDs are saved on this device only when you add a record. Remove them with the same button. Sharing a search link includes the search terms. CoolCode counts aggregate tool opens, excluding your search terms. Directory presence is not a recommendation, quality rating or guarantee.</p><!-- related --></section></main><footer>{{ISSUE_LINK}} · <a href="https://coolcode.ca/">All CoolCode tools</a></footer><!-- app-config --><script type="module" src="{{ASSET_PREFIX}}app.mjs?v=workshop"></script></body></html>

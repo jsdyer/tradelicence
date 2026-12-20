@@ -15,3 +15,12 @@ export function exportCsv(rows,sources) {
   return '\uFEFF'+[headers,...rows.map(r=>{const s=sources.find(s=>s.id===r.source_id)||{};return [r.name,r.province,r.community,r.kind,r.address,r.postal,r.operator,r.phone,(r.programs||[]).join('; '),r.id,Object.entries(r.details||{}).map(([k,v])=>k+': '+v).join('; '),r.record_url,s.page,s.edition,s.retrieved_at,s.licence]})].map(row=>row.map(csvCell).join(',')).join('\r\n');
 }
 export function safeLink(url) { try {const u=new URL(url);return ['https:','http:'].includes(u.protocol)&&!u.username?u.href:'';} catch{return ''} }
+
+// Count licences, not occurrences. A single licence can cover several codes.
+export function workCounts(rows) {
+  const counts = new Map();
+  for(const row of rows) {
+    for(const code of new Set(row.programs || [])) counts.set(code,(counts.get(code)||0)+1);
+  }
+  return counts;
+}
