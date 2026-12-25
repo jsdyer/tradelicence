@@ -15,7 +15,7 @@ def check_slow_search(browser,url,errors):
  page.add_init_script("""
  const originalFetch=window.fetch.bind(window);
  window.fetch=async (resource, ...rest)=>{
-   if(new URL(resource,location.href).pathname.endsWith('/data/search.json')){
+   if(new URL(resource,location.href).pathname.includes('/data/search-')){
      await new Promise(resolve=>{window.releaseSearch=resolve;});
    }
    return originalFetch(resource,...rest);
@@ -44,6 +44,17 @@ def check_slow_search(browser,url,errors):
   page.evaluate('window.releaseSearch()')
   page.wait_for_selector('#results[aria-busy="false"]',timeout=60000)
   assert page.locator('#query').input_value()==query
+ page.close()
+
+def check_retry(browser,url,errors):
+ page=browser.new_page(viewport={'width':390,'height':844})
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.route('**/data/search-*.json',lambda route:route.abort(),times=1)
+ page.goto(url)
+ page.locator('#more').click()
+ page.get_by_role('button',name='Retry search').click()
+ page.wait_for_selector('#results[aria-busy="false"] .record')
+ assert page.locator('#results .record').count()>0
  page.close()
 
 def check_work_filter(browser,url,errors):
@@ -92,8 +103,18 @@ def main():
   try:
    with sync_playwright() as p:
     kwargs={'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}
-    browser=p.chromium.launch(**kwargs);page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{server.server_port}/{name}/');page.wait_for_selector('#loading',state='hidden',timeout=60000);page.wait_for_selector('#results[aria-busy="false"]');assert page.locator('#results .record').count()>0
+    browser=p.chromium.launch(**kwargs);page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    requests=[]
+    page.on('request',lambda request:requests.append(urlsplit(request.url).path))
+    page.goto(f'http://127.0.0.1:{server.server_port}/{name}/');page.wait_for_selector('#loading',state='hidden',timeout=60000);page.wait_for_selector('#results[aria-busy="false"]');assert page.locator('#results .record').count()>0
     page.get_by_role('button',name='Add to shortlist').first.click();page.get_by_role('button',name='Compare shortlist').click();assert page.locator('#comparison table').count()==1
+    assert not any('/data/' in path for path in requests),requests
+    assert page.locator('#results .record').count()==cfg['page_size']
+    page.click('#more')
+    page.wait_for_selector('#results[aria-busy="false"]')
+    assert page.locator('#results .record').count()==2*cfg['page_size']
+    assert len([path for path in requests if '/data/search-' in path])==1
+    assert not any(path.endswith(('/search.json','/latest.json','/records.csv','.gz')) for path in requests)
     postal=next(r['postal'] for r in json.loads((ROOT/'dist/data/search.json').read_text())['records'] if r['postal'])
     page.locator('#reset').click()
     for value in (postal, postal[:3]+' '+postal[3:].lower(),postal[:3]+'-'+postal[3:]):
@@ -108,6 +129,7 @@ def main():
     page.locator('#query').fill('<img src=x onerror=alert(1)>');assert page.locator('#results img').count()==0
     page.locator('#presets button').first.click();page.wait_for_selector('#results[aria-busy="false"]');page.screenshot(path=str(shots/'desktop.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':844});page.locator('#comparison').evaluate('(e)=>e.hidden=true');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True);check_slow_search(browser,f'http://127.0.0.1:{server.server_port}/{name}/',errors)
+    check_retry(browser,f'http://127.0.0.1:{server.server_port}/{name}/',errors)
     check_work_filter(browser,f'http://127.0.0.1:{server.server_port}/{name}/',errors)
     assert not errors,errors;browser.close()
    print('Passed browser search, shortlist, comparison, CSV, safe rendering and mobile checks')

@@ -33,6 +33,10 @@ python3 -m unittest discover -s tests -v
 python3 scripts/build.py
 ```
 
+The offline build requires Python 3.11+ and Node.js (CI uses Node 24). The first page embeds the default matches, filter choices, result total and work-code counts computed by the same search model as the interactive directory. Changing a search, continuing past that page, looking up other saved IDs or exporting results loads the compact search index once. Matching licence details load in batches. The build checks that the compact index reproduces every original search field.
+
+The source section lists plain and gzip downloads. Extracting either gzip file gives the original CSV or JSON byte for byte. The existing URLs, including the complete province CSV and `data/search.json`, remain available. Each build publishes file sizes in `data/sizes.json` and warns on growth beyond the budgets in `scripts/delivery.py`. Browser tests check that first-time visitors receive results and can compare them without any data requests.
+
 The build is offline and uses `web/data/latest.json`. `pages.yml` imports daily and on main pushes or manual dispatch, validates completeness and checks count drops before replacing the capture. Any source failure stops publication; the last successful deployment retains its original dates. A successful refresh records the validated normalized snapshot with the GitHub Actions bot identity. Git history retains older captures; builds derive coverage from the chosen capture rather than the present source list.
 
 Enable GitHub Pages with GitHub Actions as its source. Publish only `dist/`; no CNAME belongs here. The scheduled workflow is covered by the generated separate schedule guard and the hub's independently operated watchdog.

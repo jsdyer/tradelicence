@@ -1,4 +1,4 @@
-import unittest,json,sys,tempfile,shutil
+import unittest,json,sys,gzip,hashlib,re
 from pathlib import Path
 from xml.etree import ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'scripts'))
@@ -32,6 +32,20 @@ class DirectoryTests(unittest.TestCase):
   by_id={r['id']:r['postal'] or postal_from_address(r['address']) for r in captured}
   self.assertEqual({r['id']:r['postal'] for r in index['records']},by_id)
   self.assertTrue(any(by_id.values()))
+  html=(out/'index.html').read_text()
+  first=json.loads(re.search(r'<script id="first-page" type="application/json">(.+?)</script>',html)[1])
+  self.assertEqual(first['count'],len(captured))
+  self.assertLess((out/'data'/first['file']).stat().st_size,(out/'data/search.json').stat().st_size/2)
+  sizes=json.loads((out/'data/sizes.json').read_text())
+  for name,n in sizes.items():self.assertEqual(n,(out/name).stat().st_size)
+  for name in ('latest.json','records.csv'):
+   self.assertIn('data/'+name+'.gz',html)
+   with (out/'data'/name).open('rb') as original,gzip.open(out/'data'/(name+'.gz')) as compressed:
+    self.assertEqual(hashlib.file_digest(original,'sha256').digest(),hashlib.file_digest(compressed,'sha256').digest())
+  if all(row['province']=='QC' for row in captured):
+   self.assertIn('../../data/records.csv.gz',(out/'communities/qc/index.html').read_text())
+   with (out/'data/records.csv').open('rb') as csv,(out/'communities/qc/records.csv').open('rb') as province:
+    self.assertEqual(hashlib.file_digest(csv,'sha256').digest(),hashlib.file_digest(province,'sha256').digest())
   ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
   for loc in ET.parse(out/'sitemap.xml').findall('.//s:loc',ns):
    url=loc.text;self.assertNotIn('?',url);p=out/url.split(tool['url'],1)[1]/'index.html';self.assertTrue(p.is_file());self.assertIn('rel="canonical" href="'+url+'"',p.read_text())
