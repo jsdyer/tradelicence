@@ -40,6 +40,8 @@ def bulk_links(data):
 def sizes(out, page):
     paths = ['index.html', 'data/'+page['file'], 'data/search.json', 'data/latest.json',
              'data/latest.json.gz', 'data/records.csv', 'data/records.csv.gz']
+    if page.get('numberFile'):
+        paths.append('data/'+page['numberFile'])
     amounts = {name:(out / name).stat().st_size for name in paths}
     (out / 'data/sizes.json').write_text(json.dumps(amounts, sort_keys=True)+'\n')
     # Review growth without blocking scheduled collection of new licences.

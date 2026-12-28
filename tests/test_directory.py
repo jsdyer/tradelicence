@@ -36,6 +36,11 @@ class DirectoryTests(unittest.TestCase):
   first=json.loads(re.search(r'<script id="first-page" type="application/json">(.+?)</script>',html)[1])
   self.assertEqual(first['count'],len(captured))
   self.assertLess((out/'data'/first['file']).stat().st_size,(out/'data/search.json').stat().st_size/2)
+  if first.get('numberFile'):
+   groups=json.loads((out/'data'/first['numberFile']).read_text())
+   self.assertEqual({n:chunk for chunk,numbers in groups for n in numbers},
+                    {re.sub(r'\D','',r['id']):r['chunk'] for r in index['records']})
+   self.assertLess((out/'data'/first['numberFile']).stat().st_size,(out/'data'/first['file']).stat().st_size)
   sizes=json.loads((out/'data/sizes.json').read_text())
   for name,n in sizes.items():self.assertEqual(n,(out/name).stat().st_size)
   for name in ('latest.json','records.csv'):

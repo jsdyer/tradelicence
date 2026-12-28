@@ -4,7 +4,9 @@ Search Québec RBQ active construction licences by business, licence number, mun
 
 Live: https://coolcode.ca/tradelicence/
 
-Use **Common work codes** to switch RBQ subcategories or select the same code again to clear it. Each count applies the search, community, jurisdiction, licence type and shortlist filters before the work code filter. A licence can contribute to several counts. Press Enter in search to move to the records, then **Change filters** to return.
+Enter a business name, place, postal code or licence number to see matches as you type. Each card shows the saved status, restriction, listed work and retrieval date. Choose **Contact and all licence fields** to see the original codes, payment date and other details. **Link to this licence** searches the same number in the latest published snapshot. Use **Shortlist & export** to compare, print and download.
+
+Open **Filters & examples** and use **Common work codes** to switch RBQ subcategories or select the same code again to clear it. Each count applies the search, community, jurisdiction, licence type and shortlist filters before the work code filter. A licence can contribute to several counts. Press Enter in search to move to the records, then **Edit search** to return.
 
 <!-- coolcode:guide -->
 Start with Montréal, search a business, postal code or licence number, and add up to six records to a comparison shortlist. Exported CSVs retain source links, editions and retrieval times. Québec active RBQ licences only. A missing match is not evidence of an unlicensed business. This snapshot does not cover inactive licences or all occupations. Confirm the exact legal name, licence number, restrictions and permitted work in the regulator’s current record before hiring. Owner-builder licences are distinct from contractor licences.
@@ -33,7 +35,7 @@ python3 -m unittest discover -s tests -v
 python3 scripts/build.py
 ```
 
-The offline build requires Python 3.11+ and Node.js (CI uses Node 24). The first page embeds the default matches, filter choices, result total and work-code counts computed by the same search model as the interactive directory. Changing a search, continuing past that page, looking up other saved IDs or exporting results loads the compact search index once. Matching licence details load in batches. The build checks that the compact index reproduces every original search field.
+The offline build requires Python 3.11+ and Node.js (CI uses Node 24). The first page embeds the default matches, filter choices, result total and work-code counts computed by the same search model as the interactive directory. With complete ten-digit licence numbers, a small local index maps the number to a batch of licence records. This shortcut is built only when all normalized IDs have ten digits and are unique. A missing index triggers the standard search. Free-text searches, additional pages, other saved IDs and exports use the general search index. Matching licence details load in batches. The build checks that the compact index reproduces every original search field.
 
 The source section lists plain and gzip downloads. Extracting either gzip file gives the original CSV or JSON byte for byte. The existing URLs, including the complete province CSV and `data/search.json`, remain available. Each build publishes file sizes in `data/sizes.json` and warns on growth beyond the budgets in `scripts/delivery.py`. Browser tests check that first-time visitors receive results and can compare them without any data requests.
 

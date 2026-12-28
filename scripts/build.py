@@ -13,9 +13,29 @@ def js(value):return json.dumps(value,ensure_ascii=False,separators=(',',':')).r
 def date(s):return s.get('resource_modified') or s.get('http_last_modified') or 'Not published as one dataset date'
 def sources_html(sources):
  return ''.join('<article class="source"><h3>'+h(s['title'])+'</h3><p>'+h(s['edition'])+'</p><p>'+h(s['note'])+'</p><p>Retrieved '+h(s['retrieved_at'])+' · Publisher resource date: '+h(date(s))+'</p><p>'+h(s['licence'])+' · '+str(s['records'])+' records</p><a href="'+h(s['page'],quote=True)+'">Publisher and licence</a> · <a href="'+h(s['download_url'],quote=True)+'">Original source</a></article>' for s in sources)
-def record_html(r,s):
- facts=''.join('<dt>'+h(k)+'</dt><dd>'+h(v)+'</dd>' for k,v in r['details'].items())
- return '<article class="record"><p class="eyebrow">'+h(r['province']+' · '+r['community'])+'</p><h3>'+h(r['name'])+'</h3><p>'+h(r['kind'])+'</p><p>'+h(r['address'])+'</p><p>'+h(r['operator'])+'</p><dl>'+facts+'</dl><p class="source-date">'+h(s['edition'])+' · Retrieved '+h(s['retrieved_at'][:10])+'</p><a href="'+h(r['record_url'] or s['page'],quote=True)+'">Official lookup</a></article>'
+def record_html(r,s,config,prefix=''):
+ fields=r['details']
+ number=fields['Licence number']
+ facts=''.join('<dt>'+h(k)+'</dt><dd>'+h(v)+'</dd>' for k,v in fields.items())
+ labels=config.get('tag_labels',{})
+ codes=r['programs'] or []
+ known=[code+' · '+labels[code] for code in codes if code in labels]
+ other=[code for code in codes if code not in labels]
+ if other:known.append(('Other codes ' if known else 'Work codes ')+', '.join(other))
+ work=' / '.join(known) or 'Work codes not supplied'
+ record=prefix+'?'+urlencode({'query':number,'province':r['province']})+'#results'
+ return (
+  '<article class="record"><h3>'+h(r['name'])+'</h3>'
+  '<p>'+h(' · '.join(filter(None,[r['community'],r['province'],r['kind']])))+'</p>'
+  '<p class="licence">RBQ '+h(number+' · '+fields['Published status'])+'</p>'
+  '<p class="work-summary">'+h(work)+'</p>'
+  '<p>Restriction · '+h(fields['Restriction'])+'</p>'
+  '<p class="source-date">'+h(s['edition'])+' · Retrieved '+h(s['retrieved_at'][:10])+'</p>'
+  '<div class="links"><a href="'+h(r['record_url'] or s['page'],quote=True)+'">Official lookup</a>'
+  '<a href="'+h(record)+'">Link to this licence</a></div>'
+  '<details class="licence-details"><summary>Contact and all licence fields</summary>'
+  '<p>'+h(r['address'])+'</p><p>'+h(r['operator'])+'</p><p>'+h(r['phone'])+'</p>'
+  '<dl>'+facts+'</dl></details></article>')
 def write_csv(path,rows,sources):
  out=io.StringIO();w=csv.writer(out);w.writerow(['name','province','community','type','address','operator','id','source_url','source_edition','retrieved_at','details'])
  for r in rows:
@@ -67,23 +87,31 @@ def build(root=ROOT):
   route=tool['url']+'communities/'+name+'/';directory.append((name,label,len(rows)));folder=out/'communities'/name;folder.mkdir(parents=True)
   title=config['noun'].capitalize()+' in '+label;url='https://coolcode.ca'+route
   counts=Counter(r['kind'] for r in rows);used=[s for s in sources if any(r['source_id']==s['id'] for r in rows)]
-  body='<h1>'+h(title)+'</h1><p>'+h(str(len(rows))+' '+config['noun']+' in the selected source snapshots. Browse published types and follow the original records before making a decision.')+'</p><p class="notice">'+h(config['caution'])+'</p><ul>'+''.join('<li>'+h(k)+': '+str(v)+'</li>' for k,v in sorted(counts.items()))+'</ul><div class="actions"><a class="button primary" href="../../?'+h(urlencode(params))+'#search">Search these records</a><a class="button" href="records.csv">Download all '+str(len(rows))+' records as CSV</a></div><p>Showing '+str(min(40,len(rows)))+' of '+str(len(rows))+' records, alphabetically. Search or download for the complete selection.</p><div class="results">'+''.join(record_html(r,source_map[r['source_id']]) for r in rows[:40])+'</div><h2>Questions to take to the source</h2><ul>'+''.join('<li>'+h(q)+'</li>' for q in config['questions'])+'</ul><h2>Sources and dates</h2>'+sources_html(used)+related
+  body=(
+   '<h1>'+h(title)+'</h1>'
+   '<div class="actions"><a class="button primary" href="../../?'+h(urlencode(params))+'#search">Search these records</a>'
+   '<a class="button" href="records.csv">Download all '+str(len(rows))+' records as CSV</a></div>'
+   '<p>Showing '+str(min(40,len(rows)))+' of '+str(len(rows))+' records, alphabetically. Check restrictions and permitted work with the RBQ before hiring.</p>'
+   '<details><summary>Coverage and counts by licence type</summary><p class="notice">'+h(config['caution'])+'</p><ul>'
+   +''.join('<li>'+h(k)+': '+str(v)+'</li>' for k,v in sorted(counts.items()))+'</ul></details>'
+   '<div class="results">'+''.join(record_html(r,source_map[r['source_id']],config,'../../') for r in rows[:40])+'</div>'
+   '<h2>Questions to take to the source</h2><ul>'+''.join('<li>'+h(q)+'</li>' for q in config['questions'])+'</ul><h2>Sources and dates</h2>'+sources_html(used)+related)
   if len(rows)==len(records):
    # This province currently covers the whole directory. Link to one canonical
    # export, but leave the historical province URL usable for existing links.
    body=body.replace('href="records.csv"','href="../../data/records.csv"')
    body=body.replace('</div><p>Showing ',delivery.download(out/'data','records.csv.gz','CSV · gzip','../../data/')+'</div><p>Showing ',1)
-  page='<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+h(title)+' · CoolCode</title><meta name="description" content="'+h(str(len(rows))+' '+config['noun']+' in '+label+'. Search official snapshots, compare records and export sources.',quote=True)+'"><link rel="stylesheet" href="../../style.css"><link rel="icon" href="../../favicon.svg"><script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script></head><body data-tool-id="'+tool['id']+'"><header><a href="../../">'+h(tool['title'])+'</a><a href="../">All community guides</a><a href="https://coolcode.ca/">CoolCode</a></header><main><p data-coolcode-commitments>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></p>'+body+'</main><footer><a href="https://coolcode.ca/report/?tool='+tool['id']+'">Report an issue</a></footer></body></html>'
+  page='<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+h(title)+' · CoolCode</title><meta name="description" content="'+h(str(len(rows))+' '+config['noun']+' in '+label+'. Search official snapshots, compare records and export sources.',quote=True)+'"><link rel="stylesheet" href="../../style.css?v=rbq28"><link rel="icon" href="../../favicon.svg"><script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script></head><body data-tool-id="'+tool['id']+'"><header><a href="../../">'+h(tool['title'])+'</a><a href="../">All community guides</a><a href="https://coolcode.ca/">CoolCode</a></header><main><p data-coolcode-commitments>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></p>'+body+'</main><footer><a href="https://coolcode.ca/report/?tool='+tool['id']+'">Report an issue</a></footer></body></html>'
   page=add_search_metadata(page,dict(tool,url=route,title=title,description=str(len(rows))+' source records in '+label));(folder/'index.html').write_text(page);urls.append(url)
   if len(rows)==len(records):shutil.copyfile(out/'data/records.csv',folder/'records.csv')
   else:write_csv(folder/'records.csv',rows,source_map)
  nav='<ul class="guide-list">'+''.join('<li><a href="'+name+'/">'+h(label)+'</a> · '+str(count)+'</li>' for name,label,count in directory)+'</ul>'
- dirpage='<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+h(tool['title'])+' community guides · CoolCode</title><meta name="description" content="Browse source-backed community directories, dated results and CSV downloads."><link rel="stylesheet" href="../style.css"><script defer src="/assets/tool-finder.js" referrerpolicy="no-referrer"></script></head><body><header><a href="../">'+h(tool['title'])+'</a><a href="https://coolcode.ca/">CoolCode</a></header><main><h1>Browse community guides</h1><p>These pages contain results from the same snapshots as the searchable directory. All other covered communities remain searchable in the tool.</p>'+nav+'<p class="notice">'+h(config['caution'])+'</p>'+related+'</main></body></html>'
+ dirpage='<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+h(tool['title'])+' community guides · CoolCode</title><meta name="description" content="Browse source-backed community directories, dated results and CSV downloads."><link rel="stylesheet" href="../style.css?v=rbq28"><script defer src="/assets/tool-finder.js" referrerpolicy="no-referrer"></script></head><body><header><a href="../">'+h(tool['title'])+'</a><a href="https://coolcode.ca/">CoolCode</a></header><main><h1>Browse community guides</h1><p>These pages contain results from the same snapshots as the searchable directory. All other covered communities remain searchable in the tool.</p>'+nav+'<p class="notice">'+h(config['caution'])+'</p>'+related+'</main></body></html>'
  (out/'communities/index.html').write_text(add_search_metadata(dirpage,dict(tool,url=tool['url']+'communities/')));urls.append('https://coolcode.ca'+tool['url']+'communities/')
  main=main.replace('<!-- guide-links -->',nav.replace('href="','href="communities/'))
  # Visible initial examples work without JavaScript and are replaced after search loads.
  examples=[r for r in records if r['province']==config['default_province'] and slug(config['default_query']) in slug(r['community'])][:4]
- main=main.replace('<!-- initial-results -->',''.join(record_html(r,source_map[r['source_id']]) for r in examples));(out/'index.html').write_text(main)
+ main=main.replace('<!-- initial-results -->',''.join(record_html(r,source_map[r['source_id']],config) for r in examples));(out/'index.html').write_text(main)
  (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+h(u)+'</loc></url>' for u in urls)+'</urlset>')
  (out/'data/build.json').write_text(json.dumps({'records':len(records),'community_guides':len(guides),'source_checked_at':capture['checked_at']}))
  delivery.sizes(out,landing)

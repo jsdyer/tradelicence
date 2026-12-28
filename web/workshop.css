@@ -174,3 +174,56 @@
   #revise { display:none; }
   .record dd,.record dt { break-inside:avoid; }
 }
+
+@media screen {
+  .workshop {padding:.95rem 1.4rem;min-height:0;background-size:30% 94%,auto,22px 22px,22px 22px,auto}
+  .workshop h1 {margin:.25rem 0 0;font-size:clamp(1.8rem,4.5vw,3rem)}
+  .title-block {width:70%}
+  .lookup {padding-top:.85rem;grid-template-columns:minmax(0,1fr) auto}
+  .lookup label {font-size:1rem}
+  .lookup+.help {font-size:.85rem}
+  .utility {display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 .8rem;padding:0 clamp(1rem,2.1vw,1.6rem)}
+  .utility details {max-width:100%;min-width:0}
+  .utility details[open] {width:100%}
+  .utility summary {padding:.75rem 0;cursor:pointer;font-weight:675;font-size:.94rem;color:var(--accent)}
+  .utility .help,.utility #presets,.utility #work,.utility .filters,.search-panel .utility .actions {padding-inline:0}
+  .utility #presets {background:transparent;padding-bottom:0}
+  .utility .help {margin:.2rem 0 .65rem}
+  .search-panel .utility .actions {margin:0;padding-block:.4rem .65rem;border:0}
+  .utility summary:focus-visible,.licence-details summary:focus-visible {outline:3px solid #ae421a;outline-offset:2px}
+  .scope {font-size:.91rem;line-height:1.4;margin:.9rem 0;color:#604326}
+  .matches {margin-top:.75rem}
+  .result-head {margin-bottom:.55rem}
+  .results>.record:only-child {grid-column:1/-1}
+  .record {padding:1rem}
+  .record h3 {margin-top:0}
+  .record .type {font-size:.9rem;color:#445e66;font-weight:550}
+  .results[aria-busy=true] .record {display:none}
+  #loading,#message {padding-top:.6rem}
+  #result-count {scroll-margin-top:8rem}
+}
+@media screen and (max-width:700px){
+  .workshop {padding:.7rem 1rem;background-size:29% 90%,auto,22px 22px,22px 22px,auto}
+  .workshop .eyebrow {font-size:.69rem;gap:.25rem;letter-spacing:.04em}
+  .workshop .eyebrow::before {display:none}
+  .utility {gap:0 .75rem}
+  .utility summary {font-size:.84rem}
+  .lookup {gap:.4rem .5rem;padding-top:.6rem}
+  .lookup label {font-size:.93rem}
+  .lookup+.help {font-size:.8rem;padding-block:.4rem .6rem}
+  #query {font-size:1rem;padding-left:2.25rem;background-position:10px center;background-size:17px}
+  .result-head {gap:.2rem .45rem}
+  #result-count {font-size:1rem;flex:1;min-width:0}
+  .record {padding:.8rem}
+  .record h3 {font-size:1.16rem}
+  .record p {font-size:.92rem;line-height:1.38}
+  .record .source-date {font-size:.82rem}
+  .scope {font-size:.84rem;margin-bottom:.45rem}
+  .matches {margin-top:.45rem}
+  .record .links {gap:.5rem 1rem}
+}
+@media screen and (max-width:365px){
+  .utility {gap:0 .5rem}
+  .utility summary {padding-block:.6rem}
+  .record .links {gap:.3rem .65rem;font-size:.85rem}
+}
